@@ -57,7 +57,14 @@
   .year-stepper button{background:transparent;color:var(--green);box-shadow:none;padding:2px 10px;font-size:18px;line-height:1.2}
   .year-stepper button:hover{background:transparent;filter:none;color:var(--red)}
   .year-stepper button:active{transform:none;box-shadow:none}
-  .year-label{font-weight:800;min-width:76px;text-align:center}
+  .year-label{font-weight:800;min-width:64px;text-align:center}
+  .row{flex-wrap:nowrap;gap:8px}
+  .row button{white-space:nowrap;padding:11px 18px}
+  .year-stepper{flex-shrink:0}
+  .year-stepper button{padding:2px 6px}
+  ul.pairs li.overlap{background:#ffe3de;border-color:var(--red)}
+  ul.pairs li.overlap .to{color:var(--red-dark)}
+  .history-pairs .overlap-pair{background:#ffe3de;color:var(--red-dark);font-weight:800;border-radius:999px;padding:1px 8px}
 </style>
 </head>
 <body>
@@ -65,27 +72,27 @@
   <div class="garland"></div>
   <h1>🎄 プレゼント交換 🎁</h1>
 
-  <label class="toggle">
-    <input type="checkbox" id="reverseMode" checked>
-    <span>逆向きの組み合わせも被りとみなす</span>
-  </label>
-
   <div class="row">
     <span class="year-stepper"><button id="yearPrev" aria-label="前の年">‹</button><span class="year-label" id="yearLabel"></span><button id="yearNext" aria-label="次の年">›</button></span>
-    <button id="draw">選　ぶ</button>
-    <button id="copy" disabled>結果をコピー</button>
+    <button id="draw">選ぶ</button>
+    <button id="copy" disabled>コピー</button>
   </div>
   <p class="warn" id="warn" hidden></p>
   <ul class="pairs" id="result"></ul>
 
   <h2>記録</h2>
   <div id="history"></div>
+
+  <label class="toggle">
+    <input type="checkbox" id="reverseMode">
+    <span>逆向きの組み合わせも被りとみなす</span>
+  </label>
 </main>
 
 <script>
 "use strict";
 const N = 13;
-const LOCAL_KEY = "present-exchange-draw-v1";
+const LOCAL_KEY = "present-exchange-draw-v2";
 
 /* ---------- solver ---------- */
 
@@ -226,6 +233,75 @@ function drawYear(history, reverseMode, rng = Math.random) {
 }
 
 
+
+// When a no-overlap draw is impossible, draw with as few overlaps
+// with the checked history as possible (trade and self still avoided).
+function drawYearWithOverlap(history, reverseMode, rng = Math.random) {
+  const allowed = buildAllowed(history, reverseMode);
+  const cost = (i, j) => allowed[i][j] ? 0 : 1;
+  let startK = 1;
+  for (let i = 0; i < N; i++) {
+    if (!allowed[i].some(Boolean)) startK = Math.max(startK, 1);
+  }
+  const forcedGivers = allowed.filter(row => !row.some(Boolean)).length;
+  const forcedRecipients = [...Array(N).keys()]
+    .filter(j => !allowed.some(row => row[j])).length;
+  startK = Math.max(startK, forcedGivers, forcedRecipients);
+
+  for (let K = startK; K <= N; K++) {
+    const assign = new Array(N).fill(-1);
+    const budget = { nodes: 200000 };
+    const rec = (usedMask, done, total) => {
+      if (budget.nodes-- <= 0) return null;
+      if (done === N) return assign.slice();
+      // Lower bound: each remaining giver's cheapest possible recipient.
+      let lowerBound = 0;
+      let best = -1, bestOpts = null;
+      const order = shuffle([...Array(N).keys()].filter(i => assign[i] < 0), rng);
+      for (const i of order) {
+        const opts = [];
+        let minCost = Infinity;
+        for (let j = 0; j < N; j++) {
+          if (j === i || (usedMask & (1 << j)) || assign[j] === i) continue;
+          const c = cost(i, j);
+          minCost = Math.min(minCost, c);
+          if (total + c <= K) opts.push(j);
+        }
+        if (minCost === Infinity) return null;
+        lowerBound += minCost;
+        if (total + lowerBound > K) return null;
+        if (bestOpts === null || opts.length < bestOpts.length) {
+          best = i; bestOpts = opts;
+        }
+      }
+      if (!bestOpts || bestOpts.length === 0) return null;
+      const opts = shuffle(bestOpts, rng)
+        .sort((a, b) => cost(best, a) - cost(best, b));
+      for (const j of opts) {
+        assign[best] = j;
+        const found = rec(usedMask | (1 << j), done + 1, total + cost(best, j));
+        if (found) return found;
+        assign[best] = -1;
+        if (budget.nodes <= 0) return null;
+      }
+      return null;
+    };
+    const found = rec(0, 0, 0);
+    if (found) return found.map((j, i) => [i, j]);
+    if (budget.nodes <= 0) break;
+  }
+
+  // Fallback: keep the least-overlapping random draw seen.
+  let best = null, bestCost = Infinity;
+  for (let t = 0; t < 50000; t++) {
+    const m = shuffle([...Array(N).keys()], rng);
+    if (m.some((j, i) => j === i || m[j] === i)) continue;
+    const total = m.reduce((sum, j, i) => sum + cost(i, j), 0);
+    if (total < bestCost) { best = m; bestCost = total; }
+  }
+  return best ? best.map((j, i) => [i, j]) : null;
+}
+
 /* ---------- screen ---------- */
 
 let data = { names: new Array(N).fill(""), history: [] };
@@ -238,7 +314,7 @@ function loadLocal() {
     const s = JSON.parse(localStorage.getItem(LOCAL_KEY));
     if (s && typeof s === "object") return s;
   } catch {}
-  return { reverseMode: true, uncheckedYears: [], currentDraw: null };
+  return { reverseMode: false, uncheckedYears: [], currentDraw: null };
 }
 function saveLocal() {
   local.currentDraw = currentDraw;
@@ -257,6 +333,22 @@ function registeredPairs(year) {
   return entry ? entry.pairs : null;
 }
 
+function resultPairs() {
+  return registeredPairs(currentYear) ||
+    (currentDraw && currentDraw.year === currentYear ? currentDraw.pairs : null);
+}
+function isOverlap(i, j) {
+  const excludeYear = registeredPairs(currentYear) ? currentYear : null;
+  for (const entry of checkedHistory()) {
+    if (entry.year === excludeYear) continue;
+    for (const [a, b] of entry.pairs) {
+      if (a === i && b === j) return true;
+      if (local.reverseMode && a === j && b === i) return true;
+    }
+  }
+  return false;
+}
+
 function renderResult(pairs) {
   const list = document.getElementById("result");
   list.innerHTML = "";
@@ -264,6 +356,7 @@ function renderResult(pairs) {
   if (!pairs) return;
   for (const [i, j] of pairs.slice().sort((a, b) => a[0] - b[0])) {
     const li = document.createElement("li");
+    if (isOverlap(i, j)) li.className = "overlap";
     li.innerHTML = `<span></span><span class="arrow">→</span><span class="to"></span>`;
     li.children[0].textContent = displayName(i);
     li.children[2].textContent = displayName(j);
@@ -278,7 +371,6 @@ function updateWarning() {
   const possible = findMatching(buildAllowed(checkedHistory(), local.reverseMode), Math.random);
   warn.hidden = !!possible;
   warn.textContent = possible ? "" : "⚠️ 被りなしでは選べません";
-  document.getElementById("draw").disabled = !possible;
 }
 
 function renderHistory() {
@@ -296,9 +388,19 @@ function renderHistory() {
       </div>
       <div class="history-pairs"></div>`;
     div.querySelector(".history-year").textContent = entry.year;
-    div.querySelector(".history-pairs").textContent = entry.pairs.slice()
-      .sort((a, b) => a[0] - b[0])
-      .map(([i, j]) => `${displayName(i)}→${displayName(j)}`).join("　");
+    const pairsBox = div.querySelector(".history-pairs");
+    const result = resultPairs() || [];
+    const excludeYear = registeredPairs(currentYear) ? currentYear : null;
+    entry.pairs.slice().sort((a, b) => a[0] - b[0]).forEach(([a, b], idx) => {
+      if (idx > 0) pairsBox.appendChild(document.createTextNode("　"));
+      const span = document.createElement("span");
+      span.textContent = `${displayName(a)}→${displayName(b)}`;
+      const hit = !unchecked.has(entry.year) && entry.year !== excludeYear &&
+        result.some(([i, j]) => (i === a && j === b) ||
+          (local.reverseMode && i === b && j === a));
+      if (hit) span.className = "overlap-pair";
+      pairsBox.appendChild(span);
+    });
     const checkbox = div.querySelector("input[type='checkbox']");
     checkbox.checked = !unchecked.has(entry.year);
     checkbox.addEventListener("change", () => {
@@ -306,8 +408,7 @@ function renderHistory() {
       if (checkbox.checked) set.delete(entry.year); else set.add(entry.year);
       local.uncheckedYears = [...set];
       saveLocal();
-      renderHistory();
-      updateWarning();
+      refreshForYear();
     });
     box.appendChild(div);
   }
@@ -324,6 +425,7 @@ function refreshForYear() {
     renderResult(currentDraw && currentDraw.year === year ? currentDraw.pairs : null);
     document.getElementById("draw").disabled = false;
   }
+  renderHistory();
   updateWarning();
 }
 
@@ -332,12 +434,12 @@ async function init() {
   document.getElementById("yearPrev").addEventListener("click", () => { currentYear--; refreshForYear(); });
   document.getElementById("yearNext").addEventListener("click", () => { currentYear++; refreshForYear(); });
   const toggle = document.getElementById("reverseMode");
-  toggle.checked = local.reverseMode !== false;
+  toggle.checked = local.reverseMode === true;
   local.reverseMode = toggle.checked;
   toggle.addEventListener("change", () => {
     local.reverseMode = toggle.checked;
     saveLocal();
-    updateWarning();
+    refreshForYear();
   });
 
   try {
@@ -359,11 +461,13 @@ async function init() {
 
   document.getElementById("draw").addEventListener("click", () => {
     const year = currentYear;
-    const pairs = drawYear(checkedHistory(), local.reverseMode);
-    if (!pairs) { updateWarning(); return; }
+    const pairs = drawYear(checkedHistory(), local.reverseMode) ||
+      drawYearWithOverlap(checkedHistory(), local.reverseMode);
+    if (!pairs) return;
     currentDraw = { year, pairs };
     saveLocal();
     renderResult(pairs);
+    renderHistory();
   });
 
   document.getElementById("copy").addEventListener("click", async (ev) => {
@@ -385,13 +489,13 @@ async function init() {
     }
     const btn = ev.currentTarget;
     const original = btn.textContent;
-    btn.textContent = "コピーしました";
+    btn.textContent = "コピー済み";
     setTimeout(() => { btn.textContent = original; }, 1500);
   });
 }
 
 if (typeof module !== "undefined") {
-  module.exports = { N, buildAllowed, isValidMatching, findMatching, drawYear };
+  module.exports = { N, buildAllowed, isValidMatching, findMatching, drawYear, drawYearWithOverlap };
 }
 if (typeof document !== "undefined") init();
 </script>
