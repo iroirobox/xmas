@@ -81,8 +81,6 @@
   <h2>data.json</h2>
   <div class="row">
     <button class="small" id="exportBtn">書き出す</button>
-    <button class="small" id="importBtn">読み込む</button>
-    <input type="file" id="importFile" accept="application/json" hidden>
   </div>
 </main>
 
@@ -266,26 +264,6 @@ function init() {
     URL.revokeObjectURL(a.href);
   });
 
-  const fileInput = document.getElementById("importFile");
-  document.getElementById("importBtn").addEventListener("click", () => fileInput.click());
-  fileInput.addEventListener("change", async () => {
-    const file = fileInput.files[0];
-    if (!file) return;
-    try {
-      const s = JSON.parse(await file.text());
-      if (!Array.isArray(s.names) || !Array.isArray(s.history)) throw new Error();
-      if (!confirm("今の内容を、読み込んだ内容で置き換えますか？")) return;
-      data = normalize(s);
-      saveLocal();
-      renderNames();
-      renderHistory();
-      renderManualRows();
-      setMsg("");
-    } catch {
-      setMsg("読み込めませんでした");
-    }
-    fileInput.value = "";
-  });
 }
 
 init();
