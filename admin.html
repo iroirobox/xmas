@@ -53,6 +53,11 @@
   summary{cursor:pointer;font-size:13px;font-weight:800;letter-spacing:.18em;color:var(--green-dark)}
   .manual-row{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;padding:4px 0}
   .spacer{height:16px}
+  .year-stepper{display:flex;align-items:center;gap:2px;background:#fff;border:2px solid var(--line);border-radius:999px;padding:4px 6px}
+  .year-stepper button{background:transparent;color:var(--green);box-shadow:none;padding:2px 10px;font-size:18px;line-height:1.2}
+  .year-stepper button:hover{background:transparent;filter:none;color:var(--red)}
+  .year-stepper button:active{transform:none;box-shadow:none}
+  .year-label{font-weight:800;min-width:76px;text-align:center}
 </style>
 </head>
 <body>
@@ -64,21 +69,12 @@
   <div class="names" id="names"></div>
 
   <h2>過去の記録</h2>
-  <textarea id="paste" aria-label="貼り付け"></textarea>
-  <div class="spacer"></div>
-  <div class="row">
-    <button id="pasteSave">登録する</button>
+  <div class="row" style="margin-top:0">
+    <span class="year-stepper"><button id="yearPrev" aria-label="前の年">‹</button><span class="year-label" id="yearLabel"></span><button id="yearNext" aria-label="次の年">›</button></span>
+    <button id="manualSave">登録する</button>
   </div>
-  <details>
-    <summary>手入力</summary>
-    <div class="spacer"></div>
-    <div class="row">
-      <input type="number" class="year" id="manualYear" aria-label="年">
-      <button id="manualSave">登録する</button>
-    </div>
-    <div class="spacer"></div>
-    <div id="manualRows"></div>
-  </details>
+  <div class="spacer"></div>
+  <div id="manualRows"></div>
   <p class="msg" id="msg"></p>
   <div id="history"></div>
 
@@ -95,6 +91,7 @@
 const N = 13;
 const LOCAL_KEY = "present-exchange-admin-v1";
 let data = loadLocal();
+let manualYear = new Date().getFullYear() - 1;
 
 function loadLocal() {
   try {
@@ -218,22 +215,6 @@ function validatePairs(pairs) {
   return null;
 }
 
-function parsePaste(text) {
-  const lines = text.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
-  let year = null;
-  if (lines.length && /^\d{4}$/.test(lines[0])) year = Number(lines.shift());
-  const pairs = [];
-  for (const line of lines) {
-    const parts = line.split(/→|->/).map(s => s.trim());
-    if (parts.length !== 2) return { error: `読み取れません：${line}` };
-    const i = data.names.findIndex(n => n.trim() === parts[0]);
-    const j = data.names.findIndex(n => n.trim() === parts[1]);
-    if (i < 0) return { error: `名前がありません：${parts[0]}` };
-    if (j < 0) return { error: `名前がありません：${parts[1]}` };
-    pairs.push([i, j]);
-  }
-  return { year, pairs };
-}
 
 async function loadDataJsonIfEmpty() {
   const isEmpty = data.history.length === 0 && data.names.every(n => !n.trim());
@@ -252,32 +233,25 @@ async function loadDataJsonIfEmpty() {
 }
 
 function init() {
-  document.getElementById("manualYear").value = new Date().getFullYear() - 1;
+  const yearLabel = document.getElementById("yearLabel");
+  const showYear = () => { yearLabel.textContent = `${manualYear}年`; };
+  showYear();
+  document.getElementById("yearPrev").addEventListener("click", () => { manualYear--; showYear(); });
+  document.getElementById("yearNext").addEventListener("click", () => { manualYear++; showYear(); });
   renderNames();
   renderHistory();
   renderManualRows();
   loadDataJsonIfEmpty();
 
-  document.getElementById("pasteSave").addEventListener("click", () => {
-    const { year, pairs, error } = parsePaste(document.getElementById("paste").value);
-    if (error) { setMsg(error); return; }
-    if (!year || pairs.length === 0) { setMsg("年と組み合わせを貼り付けてください"); return; }
-    const problem = validatePairs(pairs);
-    if (problem) { setMsg(problem); return; }
-    if (upsertHistory(year, pairs)) {
-      setMsg(`${year}年を登録しました`);
-      document.getElementById("paste").value = "";
-    }
-  });
 
   document.getElementById("manualSave").addEventListener("click", () => {
-    const year = Number(document.getElementById("manualYear").value);
+    const year = manualYear;
     const selects = [...document.querySelectorAll("#manualRows select")];
     const pairs = [];
     for (let i = 0; i < N; i++) {
       if (selects[i].value !== "") pairs.push([i, Number(selects[i].value)]);
     }
-    if (!year || pairs.length === 0) { setMsg("年と相手を入れてください"); return; }
+    if (pairs.length === 0) { setMsg("相手を選んでください"); return; }
     const problem = validatePairs(pairs);
     if (problem) { setMsg(problem); return; }
     if (upsertHistory(year, pairs)) setMsg(`${year}年を登録しました`);
