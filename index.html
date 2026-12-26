@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>プレゼント交換</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#fff7e8;--ink:#4a3428;--muted:#a08b7d;--line:#f0ddc6;--green:#1e7a55;--green-dark:#155c40;--red:#d94f3d;--red-dark:#b23a2c;--gold:#e9a13b}
+  *{box-sizing:border-box}
+  body{margin:0;background-color:var(--bg);background-image:radial-gradient(#f3dcc4 1.5px,transparent 1.6px);background-size:22px 22px;color:var(--ink);font-family:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN",sans-serif;font-size:15px;line-height:1.7}
+  main{max-width:680px;margin:0 auto;padding:28px 20px 72px}
+  .garland{height:20px;margin:0 4px 20px;background:
+    radial-gradient(circle at 10px 8px,var(--red) 6px,transparent 7px),
+    radial-gradient(circle at 42px 14px,var(--gold) 6px,transparent 7px),
+    radial-gradient(circle at 74px 8px,var(--green) 6px,transparent 7px);
+    background-size:96px 20px;background-repeat:repeat-x}
+  h1{font-size:27px;font-weight:800;letter-spacing:.06em;margin:0;text-align:center;color:var(--green-dark)}
+  h2{display:inline-block;font-size:14px;font-weight:800;letter-spacing:.18em;margin:44px 0 16px;padding:4px 16px;border-radius:999px;background:var(--red);color:#fff}
+  .names{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+  input[type="text"],input[type="number"],select,textarea{font:inherit;font-size:14px;color:var(--ink);background:#fff;border:2px solid var(--line);border-radius:14px;padding:9px 12px;width:100%}
+  textarea{min-height:180px;resize:vertical}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold)}
+  .row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:24px}
+  .row .year{width:110px}
+  button{font:inherit;font-size:15px;font-weight:800;letter-spacing:.12em;cursor:pointer;background:var(--red);color:#fff;border:none;border-radius:999px;padding:11px 26px;box-shadow:0 4px 0 var(--red-dark)}
+  button:hover:not(:disabled){filter:brightness(1.05)}
+  button:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 var(--red-dark)}
+  button:disabled{opacity:.35;cursor:default;box-shadow:none}
+  #copy{background:var(--green);box-shadow:0 4px 0 var(--green-dark)}
+  #copy:active:not(:disabled){box-shadow:0 1px 0 var(--green-dark)}
+  button.small{font-size:13px;padding:7px 18px;background:#fff;color:var(--muted);border:2px solid var(--line);box-shadow:none}
+  button.small:hover{background:#fff;border-color:var(--red);color:var(--red);filter:none}
+  label.toggle{display:flex;align-items:center;gap:10px;cursor:pointer;font-size:14px;font-weight:700;margin-top:28px;background:#fff;border:2px solid var(--line);border-radius:999px;padding:10px 18px}
+  label.toggle input{accent-color:var(--red);transform:scale(1.25)}
+  ul.pairs{list-style:none;margin:24px 0 0;padding:0}
+  ul.pairs li{display:flex;justify-content:space-between;align-items:center;gap:16px;background:#fff;border:2px solid var(--line);border-radius:16px;padding:10px 18px;margin-bottom:8px;font-weight:700}
+  ul.pairs .to{color:var(--green-dark)}
+  .arrow{color:var(--gold);font-weight:800}
+  .warn{font-size:13px;font-weight:700;color:var(--red-dark);background:#fff0ec;border:2px dashed var(--red);border-radius:14px;padding:10px 16px}
+  .msg{font-size:13px;font-weight:700;color:var(--red-dark);min-height:1.7em}
+  .history-entry{background:#fff;border:2px solid var(--line);border-radius:18px;padding:14px 18px;margin-bottom:12px}
+  .history-entry.unchecked .history-year,.history-entry.unchecked .history-pairs{opacity:.4}
+  .history-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+  .history-year{font-weight:800;color:var(--green-dark)}
+  .history-year::before{content:"🎄 "}
+  .history-pairs{font-size:13px;color:var(--muted)}
+  .check-label{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--muted);cursor:pointer;white-space:nowrap}
+  .check-label input{accent-color:var(--red);transform:scale(1.2)}
+  details{margin-top:24px}
+  summary{cursor:pointer;font-size:13px;font-weight:800;letter-spacing:.18em;color:var(--green-dark)}
+  .manual-row{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;padding:4px 0}
+  .spacer{height:16px}
+  .year-stepper{display:flex;align-items:center;gap:2px;background:#fff;border:2px solid var(--line);border-radius:999px;padding:4px 6px}
+  .year-stepper button{background:transparent;color:var(--green);box-shadow:none;padding:2px 10px;font-size:18px;line-height:1.2}
+  .year-stepper button:hover{background:transparent;filter:none;color:var(--red)}
+  .year-stepper button:active{transform:none;box-shadow:none}
+  .year-label{font-weight:800;min-width:76px;text-align:center}
+</style>
+</head>
+<body>
+<main>
+  <div class="garland"></div>
+  <h1>🎄 プレゼント交換 🎁</h1>
+
+  <label class="toggle">
+    <input type="checkbox" id="reverseMode" checked>
+    <span>逆向きの組み合わせも被りとみなす</span>
+  </label>
+
+  <div class="row">
+    <span class="year-stepper"><button id="yearPrev" aria-label="前の年">‹</button><span class="year-label" id="yearLabel"></span><button id="yearNext" aria-label="次の年">›</button></span>
+    <button id="draw">選　ぶ</button>
+    <button id="copy" disabled>結果をコピー</button>
+  </div>
+  <p class="warn" id="warn" hidden></p>
+  <ul class="pairs" id="result"></ul>
+
+  <h2>記録</h2>
+  <div id="history"></div>
+</main>
+
+<script>
+"use strict";
+const N = 13;
+const LOCAL_KEY = "present-exchange-draw-v1";
+
+/* ---------- solver ---------- */
+
+
+// allowed[i][j] === true if i may give to j next.
+function buildAllowed(history, reverseMode) {
+  const allowed = Array.from({length: N}, (_, i) =>
+    Array.from({length: N}, (_, j) => i !== j));
+  for (const entry of history) {
+    for (const [i, j] of entry.pairs) {
+      if (i < 0 || i >= N || j < 0 || j >= N) continue;
+      allowed[i][j] = false;
+      if (reverseMode) allowed[j][i] = false;
+    }
+  }
+  return allowed;
+}
+
+function applyPairs(allowed, pairs, reverseMode) {
+  const next = allowed.map(row => row.slice());
+  for (const [i, j] of pairs) {
+    next[i][j] = false;
+    if (reverseMode) next[j][i] = false;
+  }
+  return next;
+}
+
+function isValidMatching(allowed, m) {
+  const seen = new Set(m);
+  if (seen.size !== N) return false;
+  for (let i = 0; i < N; i++) {
+    if (!allowed[i][m[i]]) return false;
+    if (m[m[i]] === i) return false; // no trade
+  }
+  return true;
+}
+
+function shuffle(a, rng) {
+  for (let i = a.length - 1; i > 0; i--) {
+    const k = Math.floor(rng() * (i + 1));
+    [a[i], a[k]] = [a[k], a[i]];
+  }
+  return a;
+}
+
+// Enumerate valid matchings in random order (backtracking, fewest-options first).
+function* enumerateMatchings(allowed, rng, budget) {
+  const assign = new Array(N).fill(-1);
+  function* rec(usedMask, done) {
+    if (budget.nodes-- <= 0) return;
+    if (done === N) { yield assign.slice(); return; }
+    let best = -1, bestOpts = null;
+    const order = shuffle([...Array(N).keys()].filter(i => assign[i] < 0), rng);
+    for (const i of order) {
+      const opts = [];
+      for (let j = 0; j < N; j++) {
+        if (!allowed[i][j]) continue;
+        if (usedMask & (1 << j)) continue;
+        if (assign[j] === i) continue; // would be a trade
+        opts.push(j);
+      }
+      if (bestOpts === null || opts.length < bestOpts.length) {
+        best = i; bestOpts = opts;
+        if (opts.length <= 1) break;
+      }
+    }
+    if (!bestOpts || bestOpts.length === 0) return;
+    for (const j of shuffle(bestOpts, rng)) {
+      assign[best] = j;
+      yield* rec(usedMask | (1 << j), done + 1);
+      assign[best] = -1;
+      if (budget.nodes <= 0) return;
+    }
+  }
+  yield* rec(0, 0);
+}
+
+function findMatching(allowed, rng) {
+  // Prefer a uniform random permutation when one is easy to hit;
+  // fall back to backtracking when valid ones are rare.
+  for (let t = 0; t < 3000; t++) {
+    const m = shuffle([...Array(N).keys()], rng);
+    if (isValidMatching(allowed, m)) return m;
+  }
+  for (const m of enumerateMatchings(allowed, rng, {nodes: 200000})) return m;
+  return null;
+}
+
+// Upper bound on how many more no-repeat years could still be possible.
+function maxFutureYears(allowed, reverseMode) {
+  let minOut = N, minIn = N;
+  for (let i = 0; i < N; i++) {
+    let out = 0, inn = 0;
+    for (let j = 0; j < N; j++) {
+      if (allowed[i][j]) out++;
+      if (allowed[j][i]) inn++;
+    }
+    minOut = Math.min(minOut, out);
+    minIn = Math.min(minIn, inn);
+  }
+  // In reverse mode each year uses up two partners per person.
+  return reverseMode ? Math.floor(Math.min(minOut, minIn) / 2)
+                     : Math.min(minOut, minIn);
+}
+
+// Can the remaining years still be completed without repeats?
+// Returns true / false / null (gave up searching; treat as unknown).
+function canComplete(allowed, years, reverseMode, rng, budget) {
+  if (years <= 0) return true;
+  if (maxFutureYears(allowed, reverseMode) < years) return false;
+  for (const m of enumerateMatchings(allowed, rng, budget)) {
+    const pairs = m.map((j, i) => [i, j]);
+    const rest = canComplete(applyPairs(allowed, pairs, reverseMode),
+                             years - 1, reverseMode, rng, budget);
+    if (rest === true) return true;
+    if (budget.nodes <= 0) return null;
+  }
+  return budget.nodes <= 0 ? null : false;
+}
+
+// Draw one year. Near the end, prefer a draw that does not paint
+// the remaining years into a corner.
+function drawYear(history, reverseMode, rng = Math.random) {
+  const allowed = buildAllowed(history, reverseMode);
+  let fallback = null;
+  for (let attempt = 0; attempt < 60; attempt++) {
+    const m = findMatching(allowed, rng);
+    if (!m) return null;
+    const pairs = m.map((j, i) => [i, j]);
+    const rest = applyPairs(allowed, pairs, reverseMode);
+    const future = maxFutureYears(rest, reverseMode);
+    if (future > 5) return pairs; // plenty of room; no need to look ahead
+    const ok = canComplete(rest, future, reverseMode, rng, {nodes: 60000});
+    if (ok !== false) return pairs;
+    if (!fallback) fallback = pairs;
+  }
+  return fallback;
+}
+
+
+/* ---------- screen ---------- */
+
+let data = { names: new Array(N).fill(""), history: [] };
+let local = loadLocal();
+let currentDraw = local.currentDraw || null;
+let currentYear = new Date().getFullYear();
+
+function loadLocal() {
+  try {
+    const s = JSON.parse(localStorage.getItem(LOCAL_KEY));
+    if (s && typeof s === "object") return s;
+  } catch {}
+  return { reverseMode: true, uncheckedYears: [], currentDraw: null };
+}
+function saveLocal() {
+  local.currentDraw = currentDraw;
+  localStorage.setItem(LOCAL_KEY, JSON.stringify(local));
+}
+function displayName(i) {
+  const n = (data.names[i] || "").trim();
+  return n || `参加者${i + 1}`;
+}
+function checkedHistory() {
+  const unchecked = new Set(local.uncheckedYears || []);
+  return data.history.filter(e => !unchecked.has(e.year));
+}
+function registeredPairs(year) {
+  const entry = data.history.find(e => e.year === year);
+  return entry ? entry.pairs : null;
+}
+
+function renderResult(pairs) {
+  const list = document.getElementById("result");
+  list.innerHTML = "";
+  document.getElementById("copy").disabled = !pairs;
+  if (!pairs) return;
+  for (const [i, j] of pairs.slice().sort((a, b) => a[0] - b[0])) {
+    const li = document.createElement("li");
+    li.innerHTML = `<span></span><span class="arrow">→</span><span class="to"></span>`;
+    li.children[0].textContent = displayName(i);
+    li.children[2].textContent = displayName(j);
+    list.appendChild(li);
+  }
+}
+
+function updateWarning() {
+  const warn = document.getElementById("warn");
+  const year = currentYear;
+  if (registeredPairs(year)) { warn.hidden = true; return; }
+  const possible = findMatching(buildAllowed(checkedHistory(), local.reverseMode), Math.random);
+  warn.hidden = !!possible;
+  warn.textContent = possible ? "" : "⚠️ 被りなしでは選べません";
+  document.getElementById("draw").disabled = !possible;
+}
+
+function renderHistory() {
+  const box = document.getElementById("history");
+  box.innerHTML = "";
+  const unchecked = new Set(local.uncheckedYears || []);
+  const sorted = data.history.slice().sort((a, b) => a.year - b.year);
+  for (const entry of sorted) {
+    const div = document.createElement("div");
+    div.className = "history-entry" + (unchecked.has(entry.year) ? " unchecked" : "");
+    div.innerHTML = `
+      <div class="history-head">
+        <span class="history-year"></span>
+        <label class="check-label"><input type="checkbox">被りチェック</label>
+      </div>
+      <div class="history-pairs"></div>`;
+    div.querySelector(".history-year").textContent = entry.year;
+    div.querySelector(".history-pairs").textContent = entry.pairs.slice()
+      .sort((a, b) => a[0] - b[0])
+      .map(([i, j]) => `${displayName(i)}→${displayName(j)}`).join("　");
+    const checkbox = div.querySelector("input[type='checkbox']");
+    checkbox.checked = !unchecked.has(entry.year);
+    checkbox.addEventListener("change", () => {
+      const set = new Set(local.uncheckedYears || []);
+      if (checkbox.checked) set.delete(entry.year); else set.add(entry.year);
+      local.uncheckedYears = [...set];
+      saveLocal();
+      renderHistory();
+      updateWarning();
+    });
+    box.appendChild(div);
+  }
+}
+
+function refreshForYear() {
+  document.getElementById("yearLabel").textContent = `${currentYear}年`;
+  const year = currentYear;
+  const registered = registeredPairs(year);
+  if (registered) {
+    renderResult(registered);
+    document.getElementById("draw").disabled = true;
+  } else {
+    renderResult(currentDraw && currentDraw.year === year ? currentDraw.pairs : null);
+    document.getElementById("draw").disabled = false;
+  }
+  updateWarning();
+}
+
+async function init() {
+  document.getElementById("yearLabel").textContent = `${currentYear}年`;
+  document.getElementById("yearPrev").addEventListener("click", () => { currentYear--; refreshForYear(); });
+  document.getElementById("yearNext").addEventListener("click", () => { currentYear++; refreshForYear(); });
+  const toggle = document.getElementById("reverseMode");
+  toggle.checked = local.reverseMode !== false;
+  local.reverseMode = toggle.checked;
+  toggle.addEventListener("change", () => {
+    local.reverseMode = toggle.checked;
+    saveLocal();
+    updateWarning();
+  });
+
+  try {
+    const res = await fetch("data.json", {cache: "no-store"});
+    if (!res.ok) throw new Error();
+    const s = await res.json();
+    if (Array.isArray(s.names)) data.names = s.names.slice(0, N).concat(new Array(N).fill("")).slice(0, N);
+    if (Array.isArray(s.history)) data.history = s.history;
+  } catch {
+    const warn = document.getElementById("warn");
+    warn.hidden = false;
+    warn.textContent = "⚠️ 記録を読み込めませんでした";
+    document.getElementById("draw").disabled = true;
+    return;
+  }
+
+  renderHistory();
+  refreshForYear();
+
+  document.getElementById("draw").addEventListener("click", () => {
+    const year = currentYear;
+    const pairs = drawYear(checkedHistory(), local.reverseMode);
+    if (!pairs) { updateWarning(); return; }
+    currentDraw = { year, pairs };
+    saveLocal();
+    renderResult(pairs);
+  });
+
+  document.getElementById("copy").addEventListener("click", async (ev) => {
+    const year = currentYear;
+    const pairs = registeredPairs(year) ||
+      (currentDraw && currentDraw.year === year ? currentDraw.pairs : null);
+    if (!pairs) return;
+    const text = [String(year), ...pairs.slice().sort((a, b) => a[0] - b[0])
+      .map(([i, j]) => `${displayName(i)} → ${displayName(j)}`)].join("\n");
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      ta.remove();
+    }
+    const btn = ev.currentTarget;
+    const original = btn.textContent;
+    btn.textContent = "コピーしました";
+    setTimeout(() => { btn.textContent = original; }, 1500);
+  });
+}
+
+if (typeof module !== "undefined") {
+  module.exports = { N, buildAllowed, isValidMatching, findMatching, drawYear };
+}
+if (typeof document !== "undefined") init();
+</script>
+</body>
+</html>
